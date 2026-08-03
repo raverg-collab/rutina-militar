@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>OPERACIÓN // RUTINA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Work+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #e7e3d8;
+    --bg-flat: #e7e3d8;
+    --shadow-light: #fdfbf4;
+    --shadow-dark: #c3bfae;
+    --text-primary: #37352a;
+    --text-muted: #7d7a68;
+    --olive: #566a3d;
+    --olive-dark: #3f4e2c;
+    --olive-soft: #dfe4d3;
+    --rust: #a8592f;
+    --rust-soft: #efdccb;
+    --line: #cfcabb;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
+  html,body{margin:0; padding:0;}
+  body{
+    background: var(--bg);
+    font-family:'Work Sans', sans-serif;
+    color: var(--text-primary);
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    padding: 28px 16px 60px;
+  }
+  .app{ width:100%; max-width:420px; }
+
+  .eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    letter-spacing: 2.5px;
+    color: var(--text-muted);
+    text-transform:uppercase;
+    margin-bottom:6px;
+  }
+  h1{
+    font-family:'Oswald', sans-serif;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:1px;
+    font-size:26px;
+    margin:0 0 4px;
+  }
+  h2{
+    font-family:'Oswald', sans-serif;
+    font-weight:600;
+    text-transform:uppercase;
+    letter-spacing:0.5px;
+    font-size:18px;
+    margin:0;
+  }
+  p{ line-height:1.5; }
+
+  .neu{
+    background: var(--bg-flat);
+    border-radius: 20px;
+    box-shadow: 8px 8px 16px var(--shadow-dark), -8px -8px 16px var(--shadow-light);
+  }
+  .neu-inset{
+    background: var(--bg-flat);
+    border-radius: 16px;
+    box-shadow: inset 5px 5px 10px var(--shadow-dark), inset -5px -5px 10px var(--shadow-light);
+  }
+  .neu-btn{
+    background: var(--bg-flat);
+    border:none;
+    border-radius: 16px;
+    box-shadow: 6px 6px 12px var(--shadow-dark), -6px -6px 12px var(--shadow-light);
+    font-family:'Oswald', sans-serif;
+    text-transform:uppercase;
+    letter-spacing:1px;
+    font-weight:600;
+    font-size:14px;
+    color: var(--text-primary);
+    padding:16px;
+    width:100%;
+    cursor:pointer;
+    transition: box-shadow .12s ease, transform .12s ease;
+  }
+  .neu-btn:active{
+    box-shadow: inset 4px 4px 8px var(--shadow-dark), inset -4px -4px 8px var(--shadow-light);
+    transform: scale(0.99);
+  }
+  .neu-btn.primary{ color: var(--shadow-light); background: var(--olive); box-shadow: 6px 6px 14px var(--shadow-dark), -4px -4px 10px var(--shadow-light);}
+  .neu-btn.primary:active{ box-shadow: inset 3px 3px 7px var(--olive-dark), inset -3px -3px 7px #6f875033; }
+  .neu-btn.ghost{ box-shadow:none; background:transparent; color: var(--text-muted); font-size:12px; padding:10px; }
+
+  header{ margin-bottom:22px; }
+  .top-row{ display:flex; justify-content:space-between; align-items:flex-start; }
+  .gear{
+    width:40px; height:40px; border-radius:12px; border:none; background:var(--bg-flat);
+    box-shadow: 4px 4px 8px var(--shadow-dark), -4px -4px 8px var(--shadow-light);
+    font-size:16px; cursor:pointer; color:var(--text-muted); flex-shrink:0;
+  }
+  .gear:active{ box-shadow: inset 3px 3px 6px var(--shadow-dark), inset -3px -3px 6px var(--shadow-light); }
+
+  /* week strip */
+  .week-strip{ display:flex; justify-content:space-between; padding:16px; margin:18px 0; }
+  .day-pip{ display:flex; flex-direction:column; align-items:center; gap:8px; font-family:'JetBrains Mono', monospace; font-size:10px; color:var(--text-muted); }
+  .dot{ width:14px; height:14px; border-radius:50%; background:var(--bg-flat); box-shadow: inset 2px 2px 4px var(--shadow-dark), inset -2px -2px 4px var(--shadow-light); }
+  .dot.done{ background: var(--olive); box-shadow: 0 0 0 3px var(--olive-soft); }
+  .dot.today{ box-shadow: 0 0 0 2px var(--rust); }
+  .dot.missed{ background: var(--rust-soft); box-shadow: inset 1px 1px 3px #b6774933; }
+  .dot.skipped{ background: transparent; box-shadow:none; border: 2px dashed var(--text-muted); }
+
+  .penalty-tag{
+    display:inline-block; font-family:'JetBrains Mono', monospace; font-size:10px; letter-spacing:1px;
+    text-transform:uppercase; color: var(--rust); background: var(--rust-soft); border-radius:8px;
+    padding:5px 9px; margin-top:10px;
+  }
+  .chevron.penalty{ background: var(--rust); box-shadow:none; }
+
+  /* card */
+  .card{ padding:22px; margin-bottom:16px; }
+
+  /* chevrons */
+  .chevrons{ display:flex; gap:6px; margin: 4px 0 18px; }
+  .chevron{
+    flex:1; height:9px;
+    clip-path: polygon(0 0, 80% 0, 100% 50%, 80% 100%, 0 100%, 20% 50%);
+    background: var(--bg-flat);
+    box-shadow: inset 2px 2px 3px var(--shadow-dark), inset -2px -2px 3px var(--shadow-light);
+  }
+  .chevron.filled{ background: var(--olive); box-shadow:none; }
+
+  /* exercise card - dog tag */
+  .dogtag{
+    position:relative;
+    padding: 30px 24px 26px;
+    text-align:center;
+  }
+  .dogtag::before{
+    content:'';
+    position:absolute; top:-11px; left:50%; transform:translateX(-50%);
+    width:34px; height:14px; border-radius:10px;
+    background: var(--bg-flat);
+    box-shadow: 3px 3px 6px var(--shadow-dark), -3px -3px 6px var(--shadow-light);
+  }
+  .session-label{ font-family:'JetBrains Mono', monospace; font-size:11px; color:var(--text-muted); letter-spacing:1.5px; margin-bottom:10px;}
+  .ex-name{ font-family:'Oswald', sans-serif; font-weight:700; font-size:24px; text-transform:uppercase; margin: 6px 0 8px; line-height:1.15;}
+  .ex-detail{ color: var(--text-muted); font-size:14px; margin-bottom:22px; }
+  .ex-counter{ font-family:'JetBrains Mono', monospace; font-size:13px; color: var(--olive-dark); margin-top:14px; }
+
+  /* rest / complete state */
+  .status-icon{ width:64px; height:64px; border-radius:50%; margin: 0 auto 16px; display:flex; align-items:center; justify-content:center; font-size:26px; }
+  .status-icon.rest{ box-shadow: inset 4px 4px 8px var(--shadow-dark), inset -4px -4px 8px var(--shadow-light); color:var(--text-muted); }
+  .status-icon.done{ background:var(--olive); color:var(--shadow-light); box-shadow: 6px 6px 14px var(--shadow-dark), -4px -4px 10px var(--shadow-light); }
+
+  .countdown{ display:flex; gap:10px; justify-content:center; margin: 18px 0 6px; }
+  .cd-block{ text-align:center; padding:12px 14px; min-width:56px; }
+  .cd-num{ font-family:'JetBrains Mono', monospace; font-weight:700; font-size:20px; color:var(--olive-dark); }
+  .cd-lbl{ font-family:'JetBrains Mono', monospace; font-size:9px; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px; margin-top:2px; }
+
+  .field{ margin-bottom:16px; }
+  .field label{ display:block; font-family:'JetBrains Mono', monospace; font-size:11px; color:var(--text-muted); letter-spacing:1px; text-transform:uppercase; margin-bottom:8px; }
+  .field input{
+    width:100%; border:none; background:transparent; font-family:'Work Sans'; font-size:16px;
+    padding:14px 16px; border-radius:14px; color:var(--text-primary);
+    box-shadow: inset 4px 4px 8px var(--shadow-dark), inset -4px -4px 8px var(--shadow-light);
+  }
+  .field input:focus{ outline: 2px solid var(--olive); outline-offset:2px; }
+
+  .center{ text-align:center; }
+  .muted{ color:var(--text-muted); font-size:13px; }
+  .hidden{ display:none !important; }
+  .loading{ text-align:center; padding:60px 0; color:var(--text-muted); font-family:'JetBrains Mono', monospace; font-size:12px; }
+
+  a.reset-link{ display:block; text-align:center; margin-top:10px; font-family:'JetBrains Mono', monospace; font-size:11px; color:var(--text-muted); text-decoration:underline; cursor:pointer; }
+
+  @media (prefers-reduced-motion: no-preference){
+    .card{ animation: rise .35s ease; }
+    @keyframes rise{ from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);} }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <div class="top-row">
+      <div>
+        <div class="eyebrow" id="dateLabel">// CARGANDO</div>
+        <h1>Operación<br>Extremidades</h1>
+      </div>
+      <button class="gear" id="btnSettings" title="Perfil">⚙</button>
+    </div>
+  </header>
+
+  <div id="loadingState" class="loading">Preparando el terreno...</div>
+
+  <!-- SETUP -->
+  <section id="setupView" class="hidden">
+    <div class="neu card">
+      <h2>Datos de partida</h2>
+      <p class="muted" style="margin-top:6px;">Los uso para llevar tu seguimiento. La rutina ya está armada según tus objetivos, lesiones y equipo — esto no la recalcula, solo te ayuda a ver tu progreso.</p>
+      <div class="field" style="margin-top:18px;">
+        <label>Peso (kg)</label>
+        <input type="number" inputmode="decimal" id="inputPeso" placeholder="Ej. 68">
+      </div>
+      <div class="field">
+        <label>Altura (cm)</label>
+        <input type="number" inputmode="numeric" id="inputAltura" placeholder="Ej. 172">
+      </div>
+      <button class="neu-btn primary" id="btnGuardarPerfil">Guardar y empezar</button>
+    </div>
+  </section>
+
+  <!-- MAIN -->
+  <section id="mainView" class="hidden">
+
+    <div class="neu week-strip" id="weekStrip"></div>
+
+    <!-- REST DAY -->
+    <div id="restCard" class="neu card center hidden">
+      <div class="status-icon rest">✦</div>
+      <h2>Día de descanso</h2>
+      <p class="muted">El músculo también crece cuando no entrenas. Aprovecha para dormir bien.</p>
+      <div class="countdown" id="restCountdown"></div>
+      <div class="eyebrow" style="margin-top:4px;">PRÓXIMA SESIÓN</div>
+      <p style="font-family:'Oswald',sans-serif; text-transform:uppercase; font-weight:600; margin-top:2px;" id="restNextLabel"></p>
+    </div>
+
+    <!-- READY TO START -->
+    <div id="readyCard" class="neu card hidden">
+      <div class="session-label" id="readySessionLabel"></div>
+      <h2 id="readyTitle"></h2>
+      <p class="muted" id="readyMeta" style="margin-top:8px;"></p>
+      <div id="readyPenaltyNote" class="hidden penalty-tag">⚠ penalización pendiente</div>
+      <button class="neu-btn primary" id="btnIniciar" style="margin-top:18px;">Iniciar entrenamiento</button>
+      <button class="neu-btn ghost" id="btnNoEntrenar" style="margin-top:4px;">No podré entrenar hoy</button>
+    </div>
+
+    <!-- SKIPPED (marcado voluntariamente) -->
+    <div id="skippedCard" class="neu card center hidden">
+      <div class="status-icon rest">⏸</div>
+      <h2>Día marcado como descanso</h2>
+      <p class="muted">Se sumará una penalización a tu próxima sesión de entrenamiento.</p>
+      <div class="countdown" id="skippedCountdown"></div>
+      <div class="eyebrow" style="margin-top:4px;">PRÓXIMA SESIÓN</div>
+      <p style="font-family:'Oswald',sans-serif; text-transform:uppercase; font-weight:600; margin-top:2px;" id="skippedNextLabel"></p>
+    </div>
+
+    <!-- IN PROGRESS -->
+    <div id="exerciseCard" class="hidden">
+      <div class="chevrons" id="chevrons"></div>
+      <div class="neu dogtag">
+        <div class="session-label" id="exSessionLabel"></div>
+        <div class="ex-name" id="exName"></div>
+        <div class="ex-detail" id="exDetail"></div>
+        <button class="neu-btn primary" id="btnCompletar">✓ Marcar completado</button>
+        <div class="ex-counter" id="exCounter"></div>
+      </div>
+      <a class="reset-link" id="btnReiniciarHoy">reiniciar sesión de hoy</a>
+    </div>
+
+    <!-- COMPLETE -->
+    <div id="completeCard" class="neu card center hidden">
+      <div class="status-icon done">✓</div>
+      <h2>Misión cumplida</h2>
+      <p class="muted" id="completeMsg">Nos vemos mañana.</p>
+      <div class="countdown" id="completeCountdown"></div>
+      <div class="eyebrow" style="margin-top:4px;">PRÓXIMA SESIÓN</div>
+      <p style="font-family:'Oswald',sans-serif; text-transform:uppercase; font-weight:600; margin-top:2px;" id="completeNextLabel"></p>
+    </div>
+
+  </section>
+
+</div>
+
+<script>
+(function(){
+
+  // ---------- DATA ----------
+  const DIAS = [
+    { id:'dia1', weekday:1, nombre:'Día 1 — Empuje + Piernas', ejercicios:[
+      {nombre:'Flexiones', detalle:'4 series casi al fallo (deja 1-2 en reserva)'},
+      {nombre:'Sentadillas', detalle:'4 series de 15'},
+      {nombre:'Fondos en silla', detalle:'3 series de 12'},
+      {nombre:'Zancadas caminando', detalle:'3 series de 12 por pierna'},
+      {nombre:'Plancha frontal', detalle:'3 series de 30-40 seg'},
+    ]},
+    { id:'dia2', weekday:2, nombre:'Día 2 — Brazos y hombros', ejercicios:[
+      {nombre:'Dominadas / remo invertido', detalle:'4 series casi al fallo'},
+      {nombre:'Press militar con barra', detalle:'4 series de 8-10'},
+      {nombre:'Curl de bíceps con barra', detalle:'4 series de 10-12'},
+      {nombre:'Fondos entre sillas', detalle:'3 series de 12'},
+      {nombre:'Curl martillo con mancuerna', detalle:'3 series de 12'},
+    ]},
+    { id:'dia3', weekday:4, nombre:'Día 3 — Piernas + Core', ejercicios:[
+      {nombre:'Sentadilla búlgara', detalle:'3 series de 10 por pierna'},
+      {nombre:'Puente de glúteo a una pierna', detalle:'3 series de 12 por lado'},
+      {nombre:'Elevación de talones', detalle:'4 series de 20'},
+      {nombre:'Peso muerto rumano con mancuernas', detalle:'3 series de 10 — espalda neutra'},
+      {nombre:'Dead bug', detalle:'3 series de 12 por lado'},
+      {nombre:'Plancha lateral', detalle:'3 series de 25-30 seg por lado'},
+    ]},
+    { id:'dia4', weekday:5, nombre:'Día 4 — Full body militar', circuito:true, vueltas:4, ejercicios:[
+      {nombre:'Flexiones', detalle:'15 repeticiones'},
+      {nombre:'Sentadillas', detalle:'20 repeticiones'},
+      {nombre:'Fondos en silla', detalle:'12 repeticiones'},
+      {nombre:'Zancadas', detalle:'10 por pierna'},
+      {nombre:'Plancha', detalle:'30 segundos'},
+      {nombre:'Cuerda de saltar', detalle:'1 minuto'},
+    ]},
+  ];
+  const PENALTY_ITEMS = [
+    {nombre:'Flexiones de penalización', detalle:'3 series de 15 — por el día que faltó'},
+    {nombre:'Sentadillas de penalización', detalle:'3 series de 20 — por el día que faltó'},
+  ];
+  const TRAINING_WEEKDAYS = [1,2,4,5];
+  const WEEKDAY_LETTERS = ['D','L','M','X','J','V','S'];
+  const WEEKDAY_NAMES = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+
+  function diaFor(weekday){ return DIAS.find(d=>d.weekday===weekday); }
+
+  function buildQueue(dia){
+    if(!dia.circuito) return dia.ejercicios.map(e=>({...e}));
+    let out=[];
+    for(let r=1;r<=dia.vueltas;r++){
+      dia.ejercicios.forEach(e=> out.push({...e, ronda:r, rondas:dia.vueltas}));
+    }
+    return out;
+  }
+  function getSessionQueue(dia, progreso){
+    let q = buildQueue(dia);
+    const n = progreso && progreso.penaltyCount ? progreso.penaltyCount : 0;
+    for(let i=0;i<n;i++){ q = q.concat(PENALTY_ITEMS.map(e=>({...e, penalizacion:true}))); }
+    return q;
+  }
+
+  // ---------- DATE HELPERS ----------
+  function pad(n){ return n<10 ? '0'+n : ''+n; }
+  function dateStr(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+  function startOfWeekMonday(d){
+    const day = d.getDay(); // 0 sun .. 6 sat
+    const diff = (day===0? -6 : 1-day);
+    const m = new Date(d); m.setDate(d.getDate()+diff); m.setHours(0,0,0,0);
+    return m;
+  }
+  function nextSessionAfter(date){
+    let d = new Date(date);
+    d.setDate(d.getDate()+1);
+    d.setHours(16,0,0,0);
+    let guard=0;
+    while(!TRAINING_WEEKDAYS.includes(d.getDay()) && guard<14){ d.setDate(d.getDate()+1); guard++; }
+    return d;
+  }
+  function diffParts(target, from){
+    let ms = target - from;
+    if(ms<0) ms=0;
+    const days = Math.floor(ms/86400000);
+    const hours = Math.floor((ms%86400000)/3600000);
+    const mins = Math.floor((ms%3600000)/60000);
+    return {days,hours,mins};
+  }
+  function renderCountdown(el, target){
+    const p = diffParts(target, new Date());
+    el.innerHTML = `
+      <div class="neu-inset cd-block"><div class="cd-num">${p.days}</div><div class="cd-lbl">días</div></div>
+      <div class="neu-inset cd-block"><div class="cd-num">${p.hours}</div><div class="cd-lbl">horas</div></div>
+      <div class="neu-inset cd-block"><div class="cd-num">${p.mins}</div><div class="cd-lbl">min</div></div>
+    `;
+  }
+
+  // ---------- STORAGE ----------
+  // Cuando el archivo se abre dentro de Claude, usamos window.storage (persiste en la nube).
+  // Cuando se abre como archivo descargado en el navegador del celular, window.storage no existe,
+  // así que usamos localStorage del propio navegador como respaldo.
+  const LS_PREFIX = 'rutina-militar:';
+  const hasCloudStorage = () => (typeof window.storage !== 'undefined' && window.storage);
+
+  async function storeGet(key){
+    if(hasCloudStorage()){
+      try{ const r = await window.storage.get(key, false); return r ? r.value : null; }
+      catch(e){ return null; }
+    }
+    return localStorage.getItem(LS_PREFIX+key);
+  }
+  async function storeSet(key, value){
+    if(hasCloudStorage()){
+      try{ await window.storage.set(key, value, false); return true; }
+      catch(e){ return false; }
+    }
+    try{ localStorage.setItem(LS_PREFIX+key, value); return true; }
+    catch(e){ return false; }
+  }
+  async function storeListKeys(prefix){
+    if(hasCloudStorage()){
+      try{ const r = await window.storage.list(prefix, false); return r ? r.keys : []; }
+      catch(e){ return []; }
+    }
+    const out=[];
+    for(let i=0;i<localStorage.length;i++){
+      const k = localStorage.key(i);
+      if(k && k.indexOf(LS_PREFIX+prefix)===0) out.push(k.slice(LS_PREFIX.length));
+    }
+    return out;
+  }
+
+  async function getPerfil(){
+    const v = await storeGet('perfil');
+    return v ? JSON.parse(v) : null;
+  }
+  async function setPerfil(perfil){
+    return storeSet('perfil', JSON.stringify(perfil));
+  }
+  async function getProgreso(ds){
+    const v = await storeGet('progreso:'+ds);
+    return v ? JSON.parse(v) : null;
+  }
+  async function setProgreso(ds, data){
+    return storeSet('progreso:'+ds, JSON.stringify(data));
+  }
+  async function listProgresoKeys(){
+    return storeListKeys('progreso:');
+  }
+  async function getPenaltyPending(){
+    const v = await storeGet('penalizacionPendiente');
+    return v ? (parseInt(v,10)||0) : 0;
+  }
+  async function setPenaltyPending(n){
+    return storeSet('penalizacionPendiente', String(n));
+  }
+
+  // ---------- STATE ----------
+  let today = new Date();
+  let todayStr = dateStr(today);
+  let todayWeekday = today.getDay();
+  let todayDia = diaFor(todayWeekday);
+  let baseQueue = todayDia ? buildQueue(todayDia) : [];
+  let queue = baseQueue;
+  let progresoHoy = null;
+  let countdownInterval = null;
+
+  // ---------- DOM ----------
+  const $ = id => document.getElementById(id);
+  const views = {
+    loading: $('loadingState'), setup: $('setupView'), main: $('mainView')
+  };
+  const cards = {
+    rest: $('restCard'), ready: $('readyCard'), exercise: $('exerciseCard'), complete: $('completeCard'), skipped: $('skippedCard')
+  };
+  function showOnly(map, key){
+    Object.keys(map).forEach(k => map[k].classList.toggle('hidden', k!==key));
+  }
+
+  function updateDateLabel(){
+    const opts = { weekday:'long', day:'numeric', month:'long' };
+    $('dateLabel').textContent = '// ' + today.toLocaleDateString('es-ES', opts).toUpperCase();
+  }
+
+  async function renderWeekStrip(){
+    const monday = startOfWeekMonday(today);
+    const keys = await listProgresoKeys();
+    const doneSet = new Set();
+    const skippedSet = new Set();
+    for(const k of keys){
+      const ds = k.replace('progreso:','');
+      const data = await getProgreso(ds);
+      if(data && data.completedAt) doneSet.add(ds);
+      else if(data && data.skipped) skippedSet.add(ds);
+    }
+    let html='';
+    for(let i=0;i<7;i++){
+      const d = new Date(monday); d.setDate(monday.getDate()+i);
+      const ds = dateStr(d);
+      const wd = d.getDay();
+      const isTraining = TRAINING_WEEKDAYS.includes(wd);
+      const isToday = ds===todayStr;
+      const isPast = d < new Date(new Date().setHours(0,0,0,0));
+      let cls='dot';
+      if(isTraining && doneSet.has(ds)) cls+=' done';
+      else if(isTraining && skippedSet.has(ds)) cls+=' skipped';
+      else if(isTraining && isPast && !doneSet.has(ds)) cls+=' missed';
+      if(isToday) cls+=' today';
+      html += `<div class="day-pip"><span>${WEEKDAY_LETTERS[wd]}</span><div class="${cls}"></div></div>`;
+    }
+    $('weekStrip').innerHTML = html;
+  }
+
+  function renderChevrons(){
+    let html='';
+    queue.forEach((item,i)=>{
+      let cls = i < progresoHoy.completedCount ? 'filled' : '';
+      if(item.penalizacion) cls += ' penalty';
+      html += `<div class="chevron ${cls}"></div>`;
+    });
+    $('chevrons').innerHTML = html;
+  }
+
+  function sessionLabelFor(item){
+    if(item && item.ronda) return todayDia.nombre.toUpperCase() + ` · RONDA ${item.ronda}/${item.rondas}`;
+    return todayDia ? todayDia.nombre.toUpperCase() : '';
+  }
+
+  function renderExercise(){
+    renderChevrons();
+    const item = queue[progresoHoy.completedCount];
+    $('exSessionLabel').textContent = item.penalizacion ? '⚠ PENALIZACIÓN' : sessionLabelFor(item);
+    $('exName').textContent = item.nombre;
+    $('exDetail').textContent = item.detalle;
+    $('exCounter').textContent = `EJERCICIO ${progresoHoy.completedCount+1} / ${queue.length}`;
+  }
+
+  function nextLabel(date){
+    return WEEKDAY_NAMES[date.getDay()] + ' · 4:00 PM';
+  }
+
+  async function renderMain(){
+    if(!todayDia){
+      // rest day
+      showOnly(cards, 'rest');
+      const next = nextSessionAfter(today);
+      renderCountdown($('restCountdown'), next);
+      $('restNextLabel').textContent = nextLabel(next);
+      return;
+    }
+    progresoHoy = await getProgreso(todayStr);
+
+    if(progresoHoy && progresoHoy.skipped){
+      showOnly(cards, 'skipped');
+      const next = nextSessionAfter(today);
+      renderCountdown($('skippedCountdown'), next);
+      $('skippedNextLabel').textContent = nextLabel(next);
+      return;
+    }
+
+    if(!progresoHoy){
+      showOnly(cards, 'ready');
+      $('readySessionLabel').textContent = todayDia.nombre.toUpperCase();
+      $('readyTitle').textContent = todayDia.circuito ? 'Circuito completo' : 'Sesión de hoy';
+      $('readyMeta').textContent = `${baseQueue.length} ${todayDia.circuito ? 'ejercicios en ' + todayDia.vueltas + ' vueltas' : 'ejercicios'} · recomendado 4:00 PM`;
+      const pending = await getPenaltyPending();
+      $('readyPenaltyNote').classList.toggle('hidden', pending<=0);
+      if(pending>0) $('readyPenaltyNote').textContent = `⚠ se sumará penalización por ${pending} día${pending>1?'s':''} sin entrenar`;
+      return;
+    }
+
+    queue = getSessionQueue(todayDia, progresoHoy);
+    if(progresoHoy.completedCount >= queue.length){
+      showOnly(cards, 'complete');
+      const next = nextSessionAfter(today);
+      const isTomorrow = (next.getDate()===today.getDate()+1) || (next - today < 86400000*2 && next.getDay()===(todayWeekday+1)%7);
+      $('completeMsg').textContent = isTomorrow ? 'Nos vemos mañana. Descansa bien.' : 'Nos vemos en tu próxima sesión. Descansa bien.';
+      renderCountdown($('completeCountdown'), next);
+      $('completeNextLabel').textContent = nextLabel(next);
+      return;
+    }
+    showOnly(cards, 'exercise');
+    renderExercise();
+  }
+
+  // ---------- ACTIONS ----------
+  $('btnGuardarPerfil').addEventListener('click', async ()=>{
+    const peso = parseFloat($('inputPeso').value);
+    const altura = parseFloat($('inputAltura').value);
+    if(!peso || !altura){ return; }
+    await setPerfil({peso, altura});
+    views.setup.classList.add('hidden');
+    views.main.classList.remove('hidden');
+    await renderWeekStrip();
+    await renderMain();
+  });
+
+  $('btnSettings').addEventListener('click', async ()=>{
+    const perfil = await getPerfil();
+    const p = prompt('Peso actual (kg):', perfil ? perfil.peso : '');
+    if(p===null) return;
+    const a = prompt('Altura (cm):', perfil ? perfil.altura : '');
+    if(a===null) return;
+    const peso = parseFloat(p), altura = parseFloat(a);
+    if(peso && altura){ await setPerfil({peso, altura}); }
+  });
+
+  $('btnIniciar').addEventListener('click', async ()=>{
+    const pending = await getPenaltyPending();
+    queue = getSessionQueue(todayDia, {penaltyCount: pending});
+    progresoHoy = { diaId: todayDia.id, completedCount:0, total: queue.length, penaltyCount: pending, startedAt: Date.now(), completedAt:null };
+    if(pending>0) await setPenaltyPending(0);
+    await setProgreso(todayStr, progresoHoy);
+    showOnly(cards, 'exercise');
+    renderExercise();
+  });
+
+  $('btnNoEntrenar').addEventListener('click', async ()=>{
+    if(!confirm('¿Marcar que hoy no vas a entrenar? Se sumará una penalización a tu próxima sesión.')) return;
+    progresoHoy = { diaId: todayDia.id, skipped:true, skippedAt: Date.now() };
+    await setProgreso(todayStr, progresoHoy);
+    const pending = await getPenaltyPending();
+    await setPenaltyPending(pending+1);
+    await renderWeekStrip();
+    renderMain();
+  });
+
+  $('btnCompletar').addEventListener('click', async ()=>{
+    progresoHoy.completedCount += 1;
+    if(progresoHoy.completedCount >= queue.length){
+      progresoHoy.completedAt = Date.now();
+    }
+    await setProgreso(todayStr, progresoHoy);
+    await renderWeekStrip();
+    renderMain();
+  });
+
+  $('btnReiniciarHoy').addEventListener('click', async ()=>{
+    if(!confirm('¿Reiniciar el progreso de hoy?')) return;
+    const keepPenalty = progresoHoy.penaltyCount || 0;
+    queue = getSessionQueue(todayDia, {penaltyCount: keepPenalty});
+    progresoHoy = { diaId: todayDia.id, completedCount:0, total: queue.length, penaltyCount: keepPenalty, startedAt: Date.now(), completedAt:null };
+    await setProgreso(todayStr, progresoHoy);
+    renderExercise();
+    showOnly(cards, 'exercise');
+  });
+
+  // ---------- INIT ----------
+  async function init(){
+    updateDateLabel();
+    try{
+      const perfil = await getPerfil();
+      views.loading.classList.add('hidden');
+      if(!perfil){
+        views.setup.classList.remove('hidden');
+      } else {
+        views.main.classList.remove('hidden');
+        await renderWeekStrip();
+        await renderMain();
+      }
+    }catch(e){
+      views.loading.textContent = 'No se pudo cargar tu progreso. Refresca la página.';
+    }
+    if(countdownInterval) clearInterval(countdownInterval);
+    countdownInterval = setInterval(()=>{ renderMain(); }, 60000);
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
