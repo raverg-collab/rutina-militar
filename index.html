@@ -190,6 +190,7 @@
       <div>
         <div class="eyebrow" id="dateLabel">// CARGANDO</div>
         <h1>Operación<br>Extremidades</h1>
+        <div class="eyebrow" id="blockLabel" style="margin-top:4px; color:var(--olive-dark);"></div>
       </div>
       <button class="gear" id="btnSettings" title="Perfil">⚙</button>
     </div>
@@ -234,6 +235,7 @@
       <div class="session-label" id="readySessionLabel"></div>
       <h2 id="readyTitle"></h2>
       <p class="muted" id="readyMeta" style="margin-top:8px;"></p>
+      <div id="readyAtrasadaNote" class="hidden penalty-tag" style="background:var(--olive-soft); color:var(--olive-dark);">⏩ sesión corrida — reemplaza tu descanso de hoy</div>
       <div id="readyPenaltyNote" class="hidden penalty-tag">⚠ penalización pendiente</div>
       <button class="neu-btn primary" id="btnIniciar" style="margin-top:18px;">Iniciar entrenamiento</button>
       <button class="neu-btn ghost" id="btnNoEntrenar" style="margin-top:4px;">No podré entrenar hoy</button>
@@ -280,38 +282,155 @@
 (function(){
 
   // ---------- DATA ----------
+  // Cada ejercicio tiene "niveles": 6 bloques de ~4 semanas (≈6 meses).
+  // En ejercicios con barra/mancuernas (peso ya al tope en casa) el nivel sube reps/series/técnica.
+  // En ejercicios de peso corporal, el nivel sube a variantes más difíciles.
   const DIAS = [
-    { id:'dia1', weekday:1, nombre:'Día 1 — Empuje + Piernas', ejercicios:[
-      {nombre:'Flexiones', detalle:'4 series casi al fallo (deja 1-2 en reserva)'},
-      {nombre:'Sentadillas', detalle:'4 series de 15'},
-      {nombre:'Fondos en silla', detalle:'3 series de 12'},
-      {nombre:'Zancadas caminando', detalle:'3 series de 12 por pierna'},
-      {nombre:'Plancha frontal', detalle:'3 series de 30-40 seg'},
+    { id:'dia1', nombre:'Día 1 — Empuje + Piernas', ejercicios:[
+      {nombre:'Flexiones', niveles:[
+        '4 series casi al fallo (deja 1-2 en reserva) — apoyo estándar',
+        '4 series de 15-18 — apoyo estándar',
+        '4 series de 12-15 — pies elevados en silla',
+        '4 series de 15-18 — pies elevados',
+        '4 series de 10-12 — flexión diamante',
+        '4 series de 12-15 — diamante (agrega mochila cargada si aguantas)',
+      ]},
+      {nombre:'Sentadillas', niveles:[
+        '4 series de 15',
+        '4 series de 20',
+        '4 series de 15 — con salto (explosivas)',
+        '4 series de 20 — con salto',
+        '4 series de 8-10 por pierna — búlgara asistida a una pierna',
+        '4 series de 10-12 por pierna — pistol squat asistida (apoyo de silla)',
+      ]},
+      {nombre:'Fondos en silla', niveles:[
+        '3 series de 12',
+        '3 series de 15',
+        '3 series de 12 — pies sobre otra silla (más profundidad)',
+        '3 series de 15 — pies elevados',
+        '3 series de 12 — con mochila cargada (libros/botellas)',
+        '3 series de 15 — con mochila cargada',
+      ]},
+      {nombre:'Zancadas caminando', niveles:[
+        '3 series de 12 por pierna',
+        '3 series de 15 por pierna',
+        '3 series de 12 por pierna — con salto',
+        '3 series de 15 por pierna — con salto',
+        '3 series de 10 por pierna — con mancuernas',
+        '3 series de 12 por pierna — con mancuernas, peso máximo disponible',
+      ]},
+      {nombre:'Plancha frontal', niveles:[
+        '3 series de 30-40 seg',
+        '3 series de 45-60 seg',
+        '3 series de 30 seg — con elevación alterna de pierna',
+        '3 series de 45 seg — con elevación alterna de pierna',
+        '3 series de 30 seg — con toques de hombro',
+        '3 series de 45-60 seg — con toques de hombro',
+      ]},
     ]},
-    { id:'dia2', weekday:2, nombre:'Día 2 — Brazos y hombros', ejercicios:[
-      {nombre:'Dominadas / remo invertido', detalle:'4 series casi al fallo'},
-      {nombre:'Press militar con barra', detalle:'4 series de 8-10'},
-      {nombre:'Curl de bíceps con barra', detalle:'4 series de 10-12'},
-      {nombre:'Fondos entre sillas', detalle:'3 series de 12'},
-      {nombre:'Curl martillo con mancuerna', detalle:'3 series de 12'},
+    { id:'dia2', nombre:'Día 2 — Brazos y hombros', ejercicios:[
+      {nombre:'Dominadas / remo invertido', niveles:[
+        '4 series casi al fallo — remo invertido bajo mesa (inclinado)',
+        '4 series — busca 2-3 reps más que tu marca anterior',
+        '4 series casi al fallo — pies más adelante (más horizontal)',
+        '4 series — busca 2-3 reps más que tu marca anterior',
+        '4 series casi al fallo — con mochila cargada si el apoyo lo permite',
+        '4 series — 2-3 reps más, con mochila cargada',
+      ]},
+      {nombre:'Press militar con barra', niveles:[
+        '4 series de 8-10 — peso actual',
+        '4 series de 10-12 — mismo peso',
+        '4 series de 12-15 — mismo peso (ya es tu techo en casa)',
+        '5 series de 10-12 — una serie extra',
+        '5 series de 12-15',
+        '5 series de 10-12, última serie al fallo real',
+      ]},
+      {nombre:'Curl de bíceps con barra', niveles:[
+        '4 series de 10-12',
+        '4 series de 12-15',
+        '4 series de 15 + serie extra de 21s (parciales)',
+        '5 series de 12-15',
+        '5 series de 15 + dropset final (baja discos y sigue)',
+        '5 series de 15, última serie al fallo total',
+      ]},
+      {nombre:'Fondos entre sillas', niveles:[
+        '3 series de 12',
+        '3 series de 15',
+        '3 series de 12 — más profundidad de bajada',
+        '3 series de 15 — con mochila cargada',
+        '4 series de 12 — con mochila cargada',
+        '4 series de 15 — con mochila cargada',
+      ]},
+      {nombre:'Curl martillo con mancuerna', niveles:[
+        '3 series de 12',
+        '3 series de 15',
+        '4 series de 12',
+        '4 series de 15',
+        '4 series de 15 + dropset final',
+        '4 series de 15, última serie al fallo total',
+      ]},
     ]},
-    { id:'dia3', weekday:4, nombre:'Día 3 — Piernas + Core', ejercicios:[
-      {nombre:'Sentadilla búlgara', detalle:'3 series de 10 por pierna'},
-      {nombre:'Puente de glúteo a una pierna', detalle:'3 series de 12 por lado'},
-      {nombre:'Elevación de talones', detalle:'4 series de 20'},
-      {nombre:'Peso muerto rumano con mancuernas', detalle:'3 series de 10 — espalda neutra'},
-      {nombre:'Dead bug', detalle:'3 series de 12 por lado'},
-      {nombre:'Plancha lateral', detalle:'3 series de 25-30 seg por lado'},
+    { id:'dia3', nombre:'Día 3 — Piernas + Core', ejercicios:[
+      {nombre:'Sentadilla búlgara', niveles:[
+        '3 series de 10 por pierna',
+        '3 series de 12 por pierna',
+        '4 series de 10 por pierna — con mancuernas',
+        '4 series de 12 por pierna — con mancuernas',
+        '4 series de 10 por pierna — peso máximo disponible',
+        '4 series de 12 por pierna — peso máximo disponible',
+      ]},
+      {nombre:'Puente de glúteo a una pierna', niveles:[
+        '3 series de 12 por lado',
+        '3 series de 15 por lado',
+        '4 series de 12 por lado',
+        '4 series de 12 por lado — con barra sobre la cadera',
+        '4 series de 15 por lado — con barra sobre la cadera',
+        '4 series de 15 por lado — barra + pausa de 2 seg arriba',
+      ]},
+      {nombre:'Elevación de talones', niveles:[
+        '4 series de 20',
+        '4 series de 25',
+        '4 series de 20 — a una pierna',
+        '4 series de 15 por pierna',
+        '4 series de 20 por pierna — con mancuerna',
+        '4 series de 25 por pierna — con mancuerna',
+      ]},
+      {nombre:'Peso muerto rumano con mancuernas', niveles:[
+        '3 series de 10 — espalda neutra',
+        '3 series de 12 — espalda neutra',
+        '4 series de 10',
+        '4 series de 12',
+        '4 series de 10 — pausa de 2 seg abajo',
+        '4 series de 12 — pausa de 2 seg abajo',
+      ]},
+      {nombre:'Dead bug', niveles:[
+        '3 series de 12 por lado',
+        '3 series de 15 por lado',
+        '4 series de 12 por lado',
+        '4 series de 15 por lado',
+        '4 series de 12 por lado — con mancuerna ligera',
+        '4 series de 15 por lado — con mancuerna ligera',
+      ]},
+      {nombre:'Plancha lateral', niveles:[
+        '3 series de 25-30 seg por lado',
+        '3 series de 35-40 seg por lado',
+        '3 series de 30 seg por lado — con elevación de cadera',
+        '3 series de 40 seg por lado — con elevación de cadera',
+        '4 series de 30 seg por lado',
+        '4 series de 40 seg por lado',
+      ]},
     ]},
-    { id:'dia4', weekday:5, nombre:'Día 4 — Full body militar', circuito:true, vueltas:4, ejercicios:[
-      {nombre:'Flexiones', detalle:'15 repeticiones'},
-      {nombre:'Sentadillas', detalle:'20 repeticiones'},
-      {nombre:'Fondos en silla', detalle:'12 repeticiones'},
-      {nombre:'Zancadas', detalle:'10 por pierna'},
-      {nombre:'Plancha', detalle:'30 segundos'},
-      {nombre:'Cuerda de saltar', detalle:'1 minuto'},
+    { id:'dia4', nombre:'Día 4 — Full body militar', circuito:true, vueltasPorNivel:[4,4,5,5,6,6], ejercicios:[
+      {nombre:'Flexiones', niveles:['15 repeticiones','18 repeticiones','15 — pies elevados','18 — pies elevados','12 — diamante','15 — diamante']},
+      {nombre:'Sentadillas', niveles:['20 repeticiones','25 repeticiones','20 — con salto','25 — con salto','15 por pierna — búlgara rápida','18 por pierna — búlgara rápida']},
+      {nombre:'Fondos en silla', niveles:['12 repeticiones','15 repeticiones','12 — pies elevados','15 — pies elevados','12 — con mochila','15 — con mochila']},
+      {nombre:'Zancadas', niveles:['10 por pierna','12 por pierna','10 por pierna — con salto','12 por pierna — con salto','10 por pierna — con mancuernas','12 por pierna — con mancuernas']},
+      {nombre:'Plancha', niveles:['30 segundos','40 segundos','30 seg — con toques de hombro','40 seg — con toques de hombro','45 segundos','50 segundos']},
+      {nombre:'Cuerda de saltar', niveles:['1 minuto','1.5 minutos','2 minutos','2 minutos (dobles ocasionales)','2.5 minutos','3 minutos']},
     ]},
   ];
+  const NIVELES_TOTAL = 6;
+  const SEMANAS_POR_BLOQUE = 4;
   const PENALTY_ITEMS = [
     {nombre:'Flexiones de penalización', detalle:'3 series de 15 — por el día que faltó'},
     {nombre:'Sentadillas de penalización', detalle:'3 series de 20 — por el día que faltó'},
@@ -320,18 +439,26 @@
   const WEEKDAY_LETTERS = ['D','L','M','X','J','V','S'];
   const WEEKDAY_NAMES = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
 
-  function diaFor(weekday){ return DIAS.find(d=>d.weekday===weekday); }
+  function calcularNivel(fechaInicioStr){
+    const inicio = new Date(fechaInicioStr+'T00:00:00');
+    const dias = Math.floor((today - inicio) / 86400000);
+    const semanas = Math.max(0, Math.floor(dias/7));
+    return Math.min(NIVELES_TOTAL-1, Math.floor(semanas/SEMANAS_POR_BLOQUE));
+  }
 
-  function buildQueue(dia){
-    if(!dia.circuito) return dia.ejercicios.map(e=>({...e}));
+  function buildQueue(dia, nivel){
+    const n = Math.min(nivel, NIVELES_TOTAL-1);
+    const ejerciciosNivel = dia.ejercicios.map(e => ({ nombre:e.nombre, detalle:e.niveles[n] }));
+    if(!dia.circuito) return ejerciciosNivel;
+    const vueltas = dia.vueltasPorNivel[n];
     let out=[];
-    for(let r=1;r<=dia.vueltas;r++){
-      dia.ejercicios.forEach(e=> out.push({...e, ronda:r, rondas:dia.vueltas}));
+    for(let r=1;r<=vueltas;r++){
+      ejerciciosNivel.forEach(e=> out.push({...e, ronda:r, rondas:vueltas}));
     }
     return out;
   }
-  function getSessionQueue(dia, progreso){
-    let q = buildQueue(dia);
+  function getSessionQueue(dia, nivel, progreso){
+    let q = buildQueue(dia, nivel);
     const n = progreso && progreso.penaltyCount ? progreso.penaltyCount : 0;
     for(let i=0;i<n;i++){ q = q.concat(PENALTY_ITEMS.map(e=>({...e, penalizacion:true}))); }
     return q;
@@ -371,75 +498,90 @@
     `;
   }
 
-  // ---------- STORAGE ----------
-  // Cuando el archivo se abre dentro de Claude, usamos window.storage (persiste en la nube).
-  // Cuando se abre como archivo descargado en el navegador del celular, window.storage no existe,
-  // así que usamos localStorage del propio navegador como respaldo.
-  const LS_PREFIX = 'rutina-militar:';
-  const hasCloudStorage = () => (typeof window.storage !== 'undefined' && window.storage);
+  // ---------- STORAGE (Firebase Realtime Database) ----------
+  // Guarda y lee todo desde tu base de datos de Firebase, así el progreso
+  // se ve igual en cualquier dispositivo que abra este mismo link.
+  const FIREBASE_URL = 'https://rutina-militar-default-rtdb.firebaseio.com';
+  const LS_PREFIX = 'rutina-militar:'; // respaldo local si no hay internet
 
-  async function storeGet(key){
-    if(hasCloudStorage()){
-      try{ const r = await window.storage.get(key, false); return r ? r.value : null; }
-      catch(e){ return null; }
+  async function fbGet(path){
+    try{
+      const res = await fetch(`${FIREBASE_URL}/${path}.json`);
+      if(!res.ok) throw new Error('bad response');
+      const data = await res.json();
+      if(data !== null) localStorage.setItem(LS_PREFIX+path, JSON.stringify(data));
+      return data;
+    }catch(e){
+      const cached = localStorage.getItem(LS_PREFIX+path);
+      return cached ? JSON.parse(cached) : null;
     }
-    return localStorage.getItem(LS_PREFIX+key);
   }
-  async function storeSet(key, value){
-    if(hasCloudStorage()){
-      try{ await window.storage.set(key, value, false); return true; }
-      catch(e){ return false; }
-    }
-    try{ localStorage.setItem(LS_PREFIX+key, value); return true; }
-    catch(e){ return false; }
-  }
-  async function storeListKeys(prefix){
-    if(hasCloudStorage()){
-      try{ const r = await window.storage.list(prefix, false); return r ? r.keys : []; }
-      catch(e){ return []; }
-    }
-    const out=[];
-    for(let i=0;i<localStorage.length;i++){
-      const k = localStorage.key(i);
-      if(k && k.indexOf(LS_PREFIX+prefix)===0) out.push(k.slice(LS_PREFIX.length));
-    }
-    return out;
+  async function fbSet(path, value){
+    localStorage.setItem(LS_PREFIX+path, JSON.stringify(value));
+    try{
+      const res = await fetch(`${FIREBASE_URL}/${path}.json`, {
+        method:'PUT',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify(value)
+      });
+      return res.ok;
+    }catch(e){ return false; }
   }
 
-  async function getPerfil(){
-    const v = await storeGet('perfil');
-    return v ? JSON.parse(v) : null;
+  async function getPerfil(){ return await fbGet('perfil'); }
+  async function setPerfil(perfil){ return await fbSet('perfil', perfil); }
+  async function getProgreso(ds){ return await fbGet('progreso/'+ds); }
+  async function setProgreso(ds, data){ return await fbSet('progreso/'+ds, data); }
+  async function getAllProgreso(){ const v = await fbGet('progreso'); return v || {}; }
+  async function getPenaltyPending(){ const v = await fbGet('penalizacionPendiente'); return typeof v==='number' ? v : 0; }
+  async function setPenaltyPending(n){ return await fbSet('penalizacionPendiente', n); }
+  async function getFechaInicio(){ return await fbGet('fechaInicio'); }
+  async function setFechaInicio(ds){ return await fbSet('fechaInicio', ds); }
+
+  // Cuenta cuántos días de entrenamiento (Lun/Mar/Jue/Vie) ya pasaron entre fechaInicio
+  // y "limite" (exclusive), sin contar los que el usuario marcó explícitamente como saltados.
+  function contarEsperadasAntes(fechaInicioStr, limiteDate, allProgreso){
+    let count=0;
+    let d = new Date(fechaInicioStr+'T00:00:00');
+    const limite = new Date(limiteDate); limite.setHours(0,0,0,0);
+    let guard=0;
+    while(d < limite && guard<3650){
+      const ds = dateStr(d);
+      const wd = d.getDay();
+      const entry = allProgreso[ds];
+      const fueSaltado = entry && entry.skipped;
+      if(TRAINING_WEEKDAYS.includes(wd) && !fueSaltado) count++;
+      d.setDate(d.getDate()+1);
+      guard++;
+    }
+    return count;
   }
-  async function setPerfil(perfil){
-    return storeSet('perfil', JSON.stringify(perfil));
+  function contarCompletadas(allProgreso){
+    let c=0;
+    for(const ds in allProgreso){ if(allProgreso[ds] && allProgreso[ds].completedAt) c++; }
+    return c;
   }
-  async function getProgreso(ds){
-    const v = await storeGet('progreso:'+ds);
-    return v ? JSON.parse(v) : null;
-  }
-  async function setProgreso(ds, data){
-    return storeSet('progreso:'+ds, JSON.stringify(data));
-  }
-  async function listProgresoKeys(){
-    return storeListKeys('progreso:');
-  }
-  async function getPenaltyPending(){
-    const v = await storeGet('penalizacionPendiente');
-    return v ? (parseInt(v,10)||0) : 0;
-  }
-  async function setPenaltyPending(n){
-    return storeSet('penalizacionPendiente', String(n));
+  async function calcularProximaSesion(allProgreso, fechaInicio){
+    const manana = new Date(today); manana.setDate(today.getDate()+1); manana.setHours(0,0,0,0);
+    const esperadasHastaHoy = contarEsperadasAntes(fechaInicio, manana, allProgreso);
+    const totalCompletadas = contarCompletadas(allProgreso);
+    if(esperadasHastaHoy > totalCompletadas){
+      const d = new Date(today); d.setDate(today.getDate()+1); d.setHours(16,0,0,0);
+      return d;
+    }
+    return nextSessionAfter(today);
   }
 
   // ---------- STATE ----------
   let today = new Date();
   let todayStr = dateStr(today);
   let todayWeekday = today.getDay();
-  let todayDia = diaFor(todayWeekday);
-  let baseQueue = todayDia ? buildQueue(todayDia) : [];
-  let queue = baseQueue;
+  let todayDia = null; // se determina dinámicamente en renderMain (cola de sesiones)
+  let baseQueue = [];
+  let queue = [];
   let progresoHoy = null;
   let countdownInterval = null;
+  let nivelActual = 0;
 
   // ---------- DOM ----------
   const $ = id => document.getElementById(id);
@@ -458,14 +600,20 @@
     $('dateLabel').textContent = '// ' + today.toLocaleDateString('es-ES', opts).toUpperCase();
   }
 
+  function updateBlockLabel(nivel, fechaInicioStr){
+    const el = $('blockLabel');
+    if(!el) return;
+    const mesAprox = Math.floor(nivel * SEMANAS_POR_BLOQUE / 4) + 1;
+    el.textContent = `BLOQUE ${nivel+1}/${NIVELES_TOTAL} · MES ~${mesAprox}`;
+  }
+
   async function renderWeekStrip(){
     const monday = startOfWeekMonday(today);
-    const keys = await listProgresoKeys();
+    const allProgreso = await getAllProgreso();
     const doneSet = new Set();
     const skippedSet = new Set();
-    for(const k of keys){
-      const ds = k.replace('progreso:','');
-      const data = await getProgreso(ds);
+    for(const ds in allProgreso){
+      const data = allProgreso[ds];
       if(data && data.completedAt) doneSet.add(ds);
       else if(data && data.skipped) skippedSet.add(ds);
     }
@@ -478,7 +626,7 @@
       const isToday = ds===todayStr;
       const isPast = d < new Date(new Date().setHours(0,0,0,0));
       let cls='dot';
-      if(isTraining && doneSet.has(ds)) cls+=' done';
+      if(doneSet.has(ds)) cls+=' done';
       else if(isTraining && skippedSet.has(ds)) cls+=' skipped';
       else if(isTraining && isPast && !doneSet.has(ds)) cls+=' missed';
       if(isToday) cls+=' today';
@@ -516,41 +664,66 @@
   }
 
   async function renderMain(){
-    if(!todayDia){
-      // rest day
-      showOnly(cards, 'rest');
-      const next = nextSessionAfter(today);
-      renderCountdown($('restCountdown'), next);
-      $('restNextLabel').textContent = nextLabel(next);
-      return;
-    }
-    progresoHoy = await getProgreso(todayStr);
+    const allProgreso = await getAllProgreso();
+    progresoHoy = allProgreso[todayStr] || null;
 
     if(progresoHoy && progresoHoy.skipped){
       showOnly(cards, 'skipped');
-      const next = nextSessionAfter(today);
+      let fechaInicio = await getFechaInicio();
+      if(!fechaInicio){ fechaInicio = todayStr; await setFechaInicio(fechaInicio); }
+      const next = await calcularProximaSesion(allProgreso, fechaInicio);
       renderCountdown($('skippedCountdown'), next);
       $('skippedNextLabel').textContent = nextLabel(next);
       return;
     }
 
+    let fechaInicio = await getFechaInicio();
+    if(!fechaInicio){
+      const dates = Object.keys(allProgreso);
+      fechaInicio = dates.length ? dates.sort()[0] : todayStr;
+      await setFechaInicio(fechaInicio);
+    }
+
+    const totalCompletadas = contarCompletadas(allProgreso);
+    const esperadasAntes = contarEsperadasAntes(fechaInicio, today, allProgreso);
+    const atrasado = esperadasAntes > totalCompletadas;
+    const esDiaEntrenoOriginal = TRAINING_WEEKDAYS.includes(todayWeekday);
+    const mostrarSesion = !!progresoHoy || atrasado || esDiaEntrenoOriginal;
+
+    nivelActual = calcularNivel(fechaInicio);
+    updateBlockLabel(nivelActual, fechaInicio);
+
+    if(!mostrarSesion){
+      todayDia = null;
+      showOnly(cards, 'rest');
+      const next = await calcularProximaSesion(allProgreso, fechaInicio);
+      renderCountdown($('restCountdown'), next);
+      $('restNextLabel').textContent = nextLabel(next);
+      return;
+    }
+
+    todayDia = progresoHoy ? DIAS.find(d=>d.id===progresoHoy.diaId) : DIAS[totalCompletadas % DIAS.length];
+    baseQueue = buildQueue(todayDia, nivelActual);
+
     if(!progresoHoy){
       showOnly(cards, 'ready');
       $('readySessionLabel').textContent = todayDia.nombre.toUpperCase();
       $('readyTitle').textContent = todayDia.circuito ? 'Circuito completo' : 'Sesión de hoy';
-      $('readyMeta').textContent = `${baseQueue.length} ${todayDia.circuito ? 'ejercicios en ' + todayDia.vueltas + ' vueltas' : 'ejercicios'} · recomendado 4:00 PM`;
+      const vueltasTxt = todayDia.circuito ? 'ejercicios en ' + todayDia.vueltasPorNivel[nivelActual] + ' vueltas' : 'ejercicios';
+      $('readyMeta').textContent = `${baseQueue.length} ${vueltasTxt} · recomendado 4:00 PM`;
+      $('readyAtrasadaNote').classList.toggle('hidden', !(atrasado || !esDiaEntrenoOriginal));
       const pending = await getPenaltyPending();
       $('readyPenaltyNote').classList.toggle('hidden', pending<=0);
       if(pending>0) $('readyPenaltyNote').textContent = `⚠ se sumará penalización por ${pending} día${pending>1?'s':''} sin entrenar`;
       return;
     }
 
-    queue = getSessionQueue(todayDia, progresoHoy);
+    queue = getSessionQueue(todayDia, nivelActual, progresoHoy);
     if(progresoHoy.completedCount >= queue.length){
       showOnly(cards, 'complete');
-      const next = nextSessionAfter(today);
-      const isTomorrow = (next.getDate()===today.getDate()+1) || (next - today < 86400000*2 && next.getDay()===(todayWeekday+1)%7);
-      $('completeMsg').textContent = isTomorrow ? 'Nos vemos mañana. Descansa bien.' : 'Nos vemos en tu próxima sesión. Descansa bien.';
+      const next = await calcularProximaSesion(allProgreso, fechaInicio);
+      const esManana = dateStr(next) === dateStr(new Date(today.getFullYear(), today.getMonth(), today.getDate()+1));
+      $('completeMsg').textContent = esManana ? 'Nos vemos mañana. Descansa bien.' : 'Nos vemos en tu próxima sesión. Descansa bien.';
       renderCountdown($('completeCountdown'), next);
       $('completeNextLabel').textContent = nextLabel(next);
       return;
@@ -583,7 +756,7 @@
 
   $('btnIniciar').addEventListener('click', async ()=>{
     const pending = await getPenaltyPending();
-    queue = getSessionQueue(todayDia, {penaltyCount: pending});
+    queue = getSessionQueue(todayDia, nivelActual, {penaltyCount: pending});
     progresoHoy = { diaId: todayDia.id, completedCount:0, total: queue.length, penaltyCount: pending, startedAt: Date.now(), completedAt:null };
     if(pending>0) await setPenaltyPending(0);
     await setProgreso(todayStr, progresoHoy);
@@ -614,7 +787,7 @@
   $('btnReiniciarHoy').addEventListener('click', async ()=>{
     if(!confirm('¿Reiniciar el progreso de hoy?')) return;
     const keepPenalty = progresoHoy.penaltyCount || 0;
-    queue = getSessionQueue(todayDia, {penaltyCount: keepPenalty});
+    queue = getSessionQueue(todayDia, nivelActual, {penaltyCount: keepPenalty});
     progresoHoy = { diaId: todayDia.id, completedCount:0, total: queue.length, penaltyCount: keepPenalty, startedAt: Date.now(), completedAt:null };
     await setProgreso(todayStr, progresoHoy);
     renderExercise();
